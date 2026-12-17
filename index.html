@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TypeInPic — Confidence-First Studio Prototype (Task 4)</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --panel: #131a2a;
+      --panel-2: #1a2338;
+      --border: #27324d;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+      --accent-soft: rgba(245, 158, 11, 0.14);
+      --green: #10b981;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: Inter, system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    header {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 12px 20px; background: var(--panel); border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+    .pill {
+      font-size: 11px; padding: 3px 9px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(245,158,11,0.35);
+    }
+    .actions { display: flex; align-items: center; gap: 10px; }
+    button {
+      cursor: pointer; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel-2); color: var(--text); padding: 8px 13px; font-size: 13px; font-weight: 500;
+      transition: 0.15s ease;
+    }
+    button:hover { border-color: #475569; }
+    button.primary { background: var(--accent); color: #0b0f19; border-color: var(--accent); font-weight: 600; }
+    button.primary:hover { filter: brightness(1.06); }
+    button.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+
+    main {
+      flex: 1; display: grid; grid-template-columns: 320px 1fr; gap: 16px; padding: 16px;
+      max-width: 1260px; width: 100%; margin: 0 auto;
+    }
+    @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .section-title {
+      font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--muted); font-weight: 700;
+    }
+    .control-group { display: flex; flex-direction: column; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+    .control-group:last-child { border-bottom: none; padding-bottom: 0; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+
+    .badge-warn {
+      background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.35);
+      color: #fcd34d; border-radius: 8px; padding: 9px 11px; font-size: 12px; line-height: 1.45;
+    }
+    .badge-ok {
+      background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.35);
+      color: #6ee7b7; border-radius: 8px; padding: 9px 11px; font-size: 12px; line-height: 1.45;
+    }
+    .font-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { font-size: 12px; padding: 5px 10px; border-radius: 6px; }
+
+    .canvas-wrap {
+      background: #090d16; border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+      position: relative;
+    }
+    canvas {
+      max-width: 100%; border-radius: 8px; border: 1px solid #334155;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+    }
+    .canvas-hint { font-size: 12px; color: var(--muted); text-align: center; }
+
+    .toast {
+      position: fixed; right: 20px; bottom: 20px; max-width: 380px;
+      background: #1f1215; border: 1px solid rgba(239,68,68,0.5); color: #fecaca;
+      padding: 12px 14px; border-radius: 10px; display: none; align-items: center; justify-content: space-between; gap: 12px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5); font-size: 13px;
+    }
+    .toast.success { background: #0f241d; border-color: rgba(16,185,129,0.5); color: #a7f3d0; }
+    .toast.show { display: flex; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>TypeInPic Studio</span>
+      <span class="pill">Task 4 Prototype · Confidence-First Guardrails</span>
+    </div>
+    <div class="actions">
+      <button id="toggleModeBtn">Mode: Before (Live Buggy Behavior)</button>
+      <button id="shareBtn" class="primary">Share Project</button>
+    </div>
+  </header>
+
+  <main>
+    <aside class="card">
+      <div class="control-group">
+        <div class="section-title">1. Inpaint Mask Padding (Fixes STUD-01)</div>
+        <div class="row">
+          <span>Mask Expansion</span>
+          <strong id="padVal">0 px (Buggy)</strong>
+        </div>
+        <input id="padSlider" type="range" min="-2" max="8" value="0" />
+        <button id="spotCleanBtn">Spot-Clean Brush: OFF</button>
+        <div class="canvas-hint" style="text-align:left;">
+          Increase padding to +4px or toggle Spot-Clean Brush and drag over the leftover "O" artifact behind MATCHA.
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="section-title">2. Serif/Sans-Aware Font Match (Fixes STUD-03)</div>
+        <div id="fontStatus" class="badge-warn">
+          Detected: <strong>Oswald (24% Close match)</strong> — Sans-serif mismatch on a Serif headline!
+        </div>
+        <div class="font-chips">
+          <button class="chip font-btn" data-font="Oswald, sans-serif" data-label="Oswald (24% — Buggy Match)">Oswald</button>
+          <button class="chip font-btn" data-font="Georgia, serif" data-label="Georgia Serif (94% Match)">Georgia</button>
+          <button class="chip font-btn" data-font="'Playfair Display', Georgia, serif" data-label="Playfair Display (89% Match)">Playfair</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="section-title">3. Resilient Share Feedback (Fixes STUD-04)</div>
+        <div class="canvas-hint" style="text-align:left;">
+          Click <strong>Share Project</strong> in the top-right to simulate an HTTP 500 error with an actionable Retry toast instead of failing silently.
+        </div>
+      </div>
+    </aside>
+
+    <section class="canvas-wrap">
+      <canvas id="studioCanvas" width="760" height="480"></canvas>
+      <div class="canvas-hint" id="canvasCaption">
+        Showing simulated TypeInPic Studio output for "ESPRESSO → MATCHA" & Serif headline matching.
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast">
+    <span id="toastMsg">Share failed (HTTP 500). Your edits are still saved locally.</span>
+    <button id="retryShareBtn">Retry</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("studioCanvas");
+    const ctx = canvas.getContext("2d");
+    const padSlider = document.getElementById("padSlider");
+    const padVal = document.getElementById("padVal");
+    const spotCleanBtn = document.getElementById("spotCleanBtn");
+    const toggleModeBtn = document.getElementById("toggleModeBtn");
+    const fontStatus = document.getElementById("fontStatus");
+    const shareBtn = document.getElementById("shareBtn");
+    const toast = document.getElementById("toast");
+    const toastMsg = document.getElementById("toastMsg");
+    const retryShareBtn = document.getElementById("retryShareBtn");
+
+    let maskPadding = 0;
+    let spotCleaned = false;
+    let spotBrushOn = false;
+    let activeFont = "Oswald, sans-serif";
+    let fixedMode = false;
+    let shareAttempts = 0;
+
+    function drawChalkboard() {
+      // Wooden frame
+      ctx.fillStyle = "#4a2e1b";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Chalkboard surface with subtle texture
+      ctx.fillStyle = "#1c2120";
+      ctx.fillRect(28, 28, canvas.width - 56, canvas.height - 56);
+      for (let i = 0; i < 650; i++) {
+        ctx.fillStyle = "rgba(255,255,255,0.025)";
+        ctx.fillRect(32 + (i * 53) % 690, 32 + (i * 29) % 410, 2, 2);
+      }
+
+      // Headline (tests Serif/Sans font matching)
+      ctx.fillStyle = "#f4efe6";
+      ctx.font = `bold 52px ${activeFont}`;
+      ctx.textAlign = "center";
+      ctx.fillText("ROAST & BLOOM", canvas.width / 2, 130);
+
+      // Neighbor line above
+      ctx.font = "bold 30px Arial, sans-serif";
+      ctx.fillStyle = "#e2ddd5";
+      ctx.fillText("FRESH", canvas.width / 2, 205);
+
+      // Leftover chalk bleed & un-erased 'O' curve if padding < 4 and not spot-cleaned
+      const showArtifact = maskPadding < 4 && !spotCleaned;
+      if (showArtifact) {
+        // Chalk bleed downward from FRESH
+        ctx.fillStyle = "rgba(235, 232, 224, 0.25)";
+        ctx.fillRect(canvas.width / 2 - 80, 222, 160, 14);
+
+        // Un-erased right curve of 'O' from ESPRESSO
+        ctx.strokeStyle = "rgba(244, 239, 230, 0.72)";
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(canvas.width / 2 + 108, 272, 20, -Math.PI * 0.45, Math.PI * 0.45);
+        ctx.stroke();
+      }
+
+      // Replacement text: MATCHA
+      ctx.fillStyle = "#f4efe6";
+      ctx.font = "bold 54px Arial, sans-serif";
+      ctx.fillText("MATCHA", canvas.width / 2, 290);
+
+      // Bottom line
+      ctx.font = "600 22px Arial, sans-serif";
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fillText("OPEN DAILY 7 AM", canvas.width / 2, 375);
+
+      // Status overlay badge
+      ctx.textAlign = "left";
+      ctx.font = "600 12px Inter, sans-serif";
+      ctx.fillStyle = showArtifact ? "#fca5a5" : "#6ee7b7";
+      ctx.fillText(
+        showArtifact
+          ? "BUG ACTIVE: Leftover 'O' arc + chalk bleed visible (Mask Padding: " + maskPadding + "px)"
+          : "CLEAN RESTORATION: Artifact erased cleanly (0 extra credits spent)",
+        44,
+        432
+      );
+    }
+
+    function updateFontUI(font, label) {
+      activeFont = font;
+      const isSerif = font.includes("Georgia") || font.includes("Playfair");
+      fontStatus.className = isSerif ? "badge-ok" : "badge-warn";
+      fontStatus.innerHTML = isSerif
+        ? `Serif Pre-Classifier Active: <strong>${label}</strong>`
+        : `Low Confidence (&lt;50%): <strong>${label}</strong> — Try Serif fallback!`;
+      drawChalkboard();
+    }
+
+    padSlider.addEventListener("input", (e) => {
+      maskPadding = Number(e.target.value);
+      padVal.textContent = `${maskPadding >= 0 ? "+" + maskPadding : maskPadding} px${maskPadding >= 4 ? " (Clean)" : " (Too Tight)"}`;
+      drawChalkboard();
+    });
+
+    spotCleanBtn.addEventListener("click", () => {
+      spotBrushOn = !spotBrushOn;
+      spotCleanBtn.classList.toggle("active", spotBrushOn);
+      spotCleanBtn.textContent = spotBrushOn ? "Spot-Clean Brush: ON (Click canvas)" : "Spot-Clean Brush: OFF";
+      canvas.style.cursor = spotBrushOn ? "crosshair" : "default";
+    });
+
+    canvas.addEventListener("click", () => {
+      if (spotBrushOn) {
+        spotCleaned = true;
+        drawChalkboard();
+      }
+    });
+
+    document.querySelectorAll(".font-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        updateFontUI(btn.dataset.font, btn.dataset.label);
+      });
+    });
+
+    toggleModeBtn.addEventListener("click", () => {
+      fixedMode = !fixedMode;
+      if (fixedMode) {
+        toggleModeBtn.textContent = "Mode: After (Confidence-First Fix)";
+        toggleModeBtn.classList.add("active");
+        maskPadding = 4;
+        padSlider.value = 4;
+        padVal.textContent = "+4 px (Clean)";
+        spotCleaned = true;
+        updateFontUI("Georgia, serif", "Georgia Serif (94% Match)");
+      } else {
+        toggleModeBtn.textContent = "Mode: Before (Live Buggy Behavior)";
+        toggleModeBtn.classList.remove("active");
+        maskPadding = 0;
+        padSlider.value = 0;
+        padVal.textContent = "0 px (Buggy)";
+        spotCleaned = false;
+        updateFontUI("Oswald, sans-serif", "Oswald (24% — Buggy Match)");
+      }
+    });
+
+    function triggerShare() {
+      shareAttempts += 1;
+      toast.classList.add("show");
+      if (shareAttempts % 2 === 1) {
+        toast.classList.remove("success");
+        toastMsg.textContent = "Share failed (HTTP 500). Your edits are preserved locally.";
+        retryShareBtn.style.display = "inline-block";
+      } else {
+        toast.classList.add("success");
+        toastMsg.textContent = "Share link copied! (Recovered on retry)";
+        retryShareBtn.style.display = "none";
+      }
+    }
+
+    shareBtn.addEventListener("click", triggerShare);
+    retryShareBtn.addEventListener("click", triggerShare);
+
+    drawChalkboard();
+  </script>
+</body>
+</html>
